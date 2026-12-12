@@ -9,7 +9,6 @@ export const Podium: React.FC<PodiumProps> = ({ standings }) => {
   const ranked = [...standings].sort((a, b) => b.wins - a.wins || b.winRate - a.winRate);
   if (ranked.length < 3) return null;
 
-  // 2nd (Left), 1st (Center), 3rd (Right)
   const slots = [
     {
       rank: 2,

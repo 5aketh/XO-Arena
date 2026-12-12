@@ -288,11 +288,11 @@ export const Battlefield: React.FC = () => {
                   const isLatest = highlightedCell === idx && !isWin;
                   const cellStyle = isWin
                     ? cell === 'X'
-                      ? 'bg-cyan-500/20 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.35)]'
-                      : 'bg-violet-500/20 border-violet-400 shadow-[0_0_20px_rgba(168,85,247,0.35)]'
+                      ? 'ttt-cell-win-x bg-cyan-500/20 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.35)]'
+                      : 'ttt-cell-win-o bg-violet-500/20 border-violet-400 shadow-[0_0_20px_rgba(168,85,247,0.35)]'
                     : isLatest
-                      ? 'bg-amber-500/10 border-amber-400/70'
-                      : 'bg-[#070709] border-zinc-800';
+                      ? 'ttt-cell-latest bg-amber-500/10 border-amber-400/70'
+                      : 'ttt-cell bg-[#070709] border-zinc-800';
 
                   return (
                     <div

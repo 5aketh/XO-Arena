@@ -147,7 +147,7 @@ export const RankTable: React.FC<RankTableProps> = ({
                     className="hover:bg-zinc-900/60 transition cursor-pointer"
                   >
                     <td className="py-3 px-3 font-mono text-xs text-zinc-400 text-center">
-                      #{row.rank}
+                      {row.rank}
                     </td>
                     <td className="py-3 px-3 text-center">
                       <div className="flex items-center justify-center gap-2.5">

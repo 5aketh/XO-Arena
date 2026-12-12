@@ -127,10 +127,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               const isWin = winLine.includes(idx);
               const winStyle =
                 isWin && winSide === 'X'
-                  ? 'bg-cyan-500/20 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.35)]'
+                  ? 'ttt-cell-win-x bg-cyan-500/20 border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.35)]'
                   : isWin && winSide === 'O'
-                    ? 'bg-violet-500/20 border-violet-400 shadow-[0_0_20px_rgba(168,85,247,0.35)]'
-                    : 'bg-[#070709] border-zinc-800';
+                    ? 'ttt-cell-win-o bg-violet-500/20 border-violet-400 shadow-[0_0_20px_rgba(168,85,247,0.35)]'
+                    : 'ttt-cell bg-[#070709] border-zinc-800';
 
               return (
                 <div

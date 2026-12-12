@@ -22,12 +22,12 @@ export const CompetitionTree: React.FC<CompetitionTreeProps> = ({
       const svg = svgRef.current;
       if (!wrapper || !svg) return;
 
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
       const wRect = wrapper.getBoundingClientRect();
       svg.setAttribute('viewBox', `0 0 ${wRect.width} ${wRect.height}`);
       svg.innerHTML = '';
 
       const pairs: [string, string][] = [
-        // ['node-PI-1', 'node-QF-4'],
         ['node-QF-1', 'node-SF-1'],
         ['node-QF-2', 'node-SF-1'],
         ['node-QF-3', 'node-SF-2'],
@@ -56,7 +56,13 @@ export const CompetitionTree: React.FC<CompetitionTreeProps> = ({
         path.setAttribute('fill', 'none');
         path.setAttribute(
           'stroke',
-          toId === 'node-CHAMP' ? 'rgba(251, 191, 36, 0.55)' : 'rgba(34, 211, 238, 0.28)'
+          toId === 'node-CHAMP'
+            ? isLight
+              ? 'rgba(217, 119, 6, 0.7)'
+              : 'rgba(251, 191, 36, 0.55)'
+            : isLight
+              ? 'rgba(2, 132, 199, 0.45)'
+              : 'rgba(34, 211, 238, 0.28)'
         );
         path.setAttribute('stroke-width', '1.6');
         svg.appendChild(path);
@@ -65,9 +71,11 @@ export const CompetitionTree: React.FC<CompetitionTreeProps> = ({
 
     const raf = requestAnimationFrame(drawLines);
     window.addEventListener('resize', drawLines);
+    window.addEventListener('themechange', drawLines);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', drawLines);
+      window.removeEventListener('themechange', drawLines);
     };
   }, [bracket, activeMatchId]);
 

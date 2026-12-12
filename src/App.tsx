@@ -7,6 +7,7 @@ import { Podium } from './components/Podium';
 import { RankTable } from './components/RankTable';
 import { ParadigmComparison } from './components/ParadigmComparison';
 import { Battlefield } from './components/Battlefield';
+import { ThemeToggle } from './components/ThemeToggle';
 
 import {
   AlgorithmStanding,
@@ -96,6 +97,7 @@ type AppStanding = Omit<AlgorithmStanding, 'mostWonAgainst' | 'mostLostAgainst'>
 };
 
 const VALID_ALGO_IDS = new Set<string>(ALGORITHMS.map((a) => a.id));
+const TOURNAMENT_PAUSE_CAP = 100;
 
 function findAlgorithm(id: string): LearnableAlgorithm {
   return (ALGO_MAP[id] || ALGORITHMS[0]) as LearnableAlgorithm;
@@ -434,6 +436,10 @@ export function App() {
     }
   );
 
+  const [completedTournamentsCount, setCompletedTournamentsCount] = useState<number>(0);
+  const [pausedAtCap, setPausedAtCap] = useState<boolean>(false);
+  const [ignoreCapOnce, setIgnoreCapOnce] = useState<boolean>(false);
+
   const [algoAId, setAlgoAId] = useState<string>(ALGORITHMS[0].id);
   const [algoBId, setAlgoBId] = useState<string>(ALGORITHMS[1].id);
   const [markA] = useState<Mark>('X');
@@ -602,9 +608,11 @@ export function App() {
       setAlgoBId(slot.p2);
       setMatchLabel(slot.label);
       setActiveBracketMatchId(slot.id);
-      setIsPlaying(true);
+      if (!pausedAtCap) {
+        setIsPlaying(true);
+      }
     },
-    [markA, roundsPerMatch]
+    [markA, roundsPerMatch, pausedAtCap]
   );
 
   const startFreshTournament = useCallback(
@@ -700,6 +708,15 @@ export function App() {
         (nextFinal as unknown as Record<string, unknown>).winner = winnerId;
         nextChampion = winnerId;
         isTournamentComplete = true;
+
+        setCompletedTournamentsCount((prevCount) => {
+          const nextCount = prevCount + 1;
+          if (nextCount >= TOURNAMENT_PAUSE_CAP && !ignoreCapOnce) {
+            setIsPlaying(false);
+            setPausedAtCap(true);
+          }
+          return nextCount;
+        });
       }
 
       nextSf.forEach((node, idx) => {
@@ -751,11 +768,11 @@ export function App() {
         });
       }
     },
-    [continuousRun]
+    [continuousRun, ignoreCapOnce]
   );
 
   useEffect(() => {
-    if (!pendingTransition || !isPlaying) return;
+    if (!pendingTransition || !isPlaying || pausedAtCap) return;
 
     const timer = setTimeout(() => {
       const transition = pendingTransition;
@@ -769,10 +786,10 @@ export function App() {
     }, pendingTransition.delayMs);
 
     return () => clearTimeout(timer);
-  }, [pendingTransition, isPlaying, startSlotMatch, startFreshTournament]);
+  }, [pendingTransition, isPlaying, pausedAtCap, startSlotMatch, startFreshTournament]);
 
   useEffect(() => {
-    if (!isPlaying || pendingTransition || !activeSim) return;
+    if (!isPlaying || pendingTransition || !activeSim || pausedAtCap) return;
     const round = activeSim.rounds[currentRoundIdx];
     if (!round) return;
 
@@ -792,10 +809,17 @@ export function App() {
     isPlaying,
     pendingTransition,
     activeSim,
+    pausedAtCap,
     currentRoundIdx,
     currentMoveIdx,
     advanceTournamentOnMatchComplete,
   ]);
+
+  const handleResumeAfterObservations = useCallback(() => {
+    setPausedAtCap(false);
+    setIgnoreCapOnce(true);
+    setIsPlaying(true);
+  }, []);
 
   const handleRunBatch = useCallback(
     (count = 25) => {
@@ -837,6 +861,9 @@ export function App() {
     for (const a of ALGORITHMS) resetCounts[a.id] = 0;
     setTournamentsPlayedMap(resetCounts);
     setTournamentWinsMap(resetCounts);
+    setCompletedTournamentsCount(0);
+    setPausedAtCap(false);
+    setIgnoreCapOnce(false);
     localStorage.removeItem('xo_arena_matches_ledger_v2');
     localStorage.removeItem('xo_arena_rounds_ledger_v2');
     startFreshTournament();
@@ -885,6 +912,8 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-black text-zinc-100 flex flex-col">
+      <ThemeToggle />
+
       <LandingPage
         totalMatches={matches.length}
         algoMatchCounts={algoMatchCounts}
@@ -898,7 +927,7 @@ export function App() {
         id="combat-workspace"
         className="max-w-[1440px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-10 space-y-10"
       >
-        <div className="text-center max-w-2xl mx-auto mb-">
+        <div className="text-center max-w-2xl mx-auto mb-0">
           <h2 className="font-display font-bold text-2xl sm:text-3xl text-white">
             Arena
           </h2>
@@ -908,14 +937,29 @@ export function App() {
         </div>
 
         {/* <div className="glass-panel rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="font-mono text-xs uppercase tracking-wider text-emerald-400">
-              {matches.length.toLocaleString()} MATCHES • {roundLogs.length.toLocaleString()} ROUNDS
+              {matches.length.toLocaleString()} MATCHES • {roundLogs.length.toLocaleString()} ROUNDS • {completedTournamentsCount}/{TOURNAMENT_PAUSE_CAP} TOURNAMENTS
             </span>
+            {pausedAtCap && (
+              <span className="px-2.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 font-mono text-[11px] text-amber-300">
+                PAUSED AT 100 TOURNAMENTS — RECORD OBSERVATIONS
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {pausedAtCap && (
+              <button
+                type="button"
+                onClick={handleResumeAfterObservations}
+                className="px-3.5 py-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/50 text-cyan-300 font-mono text-xs font-semibold transition cursor-pointer"
+              >
+                RESUME GAMES →
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setContinuousRun((v) => !v)}

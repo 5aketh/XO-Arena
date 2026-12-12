@@ -32,9 +32,7 @@ const BOARD_FRONT_CELLS: Array<'X' | 'O' | null> = [
   'X', 'X', 'O',
 ];
 
-export const LandingPage: React.FC<LandingPageProps> = ({
-  algoMatchCounts,
-}) => {
+export const LandingPage: React.FC<LandingPageProps> = () => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cardsSectionRef = useRef<HTMLDivElement | null>(null);
@@ -83,7 +81,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       vx: (Math.random() - 0.5) * 0.35,
       vy: (Math.random() - 0.5) * 0.35,
       r: Math.random() * 1.6 + 0.8,
-      color: Math.random() > 0.35 ? '#22d3ee' : '#a855f7',
+      isCyan: Math.random() > 0.35,
     }));
 
     const handleResize = () => {
@@ -93,7 +91,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     };
 
     const render = () => {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
       ctx.clearRect(0, 0, width, height);
+
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         p.x += p.vx;
@@ -103,7 +103,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
+        ctx.fillStyle = isLight
+          ? p.isCyan ? '#0284c7' : '#7c3aed'
+          : p.isCyan ? '#22d3ee' : '#a855f7';
         ctx.fill();
 
         for (let j = i + 1; j < particles.length; j++) {
@@ -113,7 +115,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(34, 211, 238, ${(1 - dist / 120) * 0.12})`;
+            ctx.strokeStyle = isLight
+              ? `rgba(2, 132, 199, ${(1 - dist / 120) * 0.22})`
+              : `rgba(34, 211, 238, ${(1 - dist / 120) * 0.12})`;
             ctx.lineWidth = 0.7;
             ctx.stroke();
           }
@@ -213,7 +217,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <h1 className="font-display font-black text-5xl sm:text-7xl lg:text-8xl tracking-tight text-white leading-[1.04] drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
             XO ARENA
           </h1>
-          <p className="font-display font-bold text-xl sm:text-3xl lg:text-4xl mt-3 tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-violet-400 drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
+          <p className="hero-subtitle font-display font-bold text-xl sm:text-3xl lg:text-4xl mt-3 tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-violet-400 drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
             SWARM VS GENETIC TIC-TAC-TOE
           </p>
         </div>
@@ -245,7 +249,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </h2>
                 </div>
               </div>
-              <p className="text-xs text-zinc-300 leading-relaxed">{buildLandingBlurb(algo)}</p>
+              <p className="bg-transparent text-xs text-zinc-300 leading-relaxed">
+                {buildLandingBlurb(algo)}
+              </p>
             </div>
           </div>
         ))}
